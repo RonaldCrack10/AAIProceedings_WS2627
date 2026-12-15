@@ -1,17 +1,17 @@
 % Edit this file for your team. It supplies the standalone paper, the QR code,
 % and the author appendix. Keep each command on one line where practical.
 \ResetPaperMetadata
-\PaperTitle{Your paper title}
-\PaperInstitution{Your degree programme, Hochschule D\"usseldorf}
+\PaperTitle{Speech Emotion Recognition}
+\PaperInstitution{Data Science, AI and Intelligent Systems, Hochschule D\"usseldorf}
 \PaperEmail{} % Optional; leave empty when you do not want an address printed.
 % Abstract: 5--8 lines on the problem, approach, implementation, key result,
 % and main limitation. Avoid a general introduction to artificial intelligence.
-\PaperAbstract{State the concrete problem, your approach, what you implemented, and the most important result or insight. Mention the main limitation in one sentence. Replace this placeholder with a concise abstract of about five to eight lines.}
+\PaperAbstract{Recognizing emotions purely from vocal prosody across unseen speakers and live microphones is challenging and it is more challenging with actual speech models, because high-level speech models often prioritize spoken words over affective tone while end-to-end fine-tuning easily overfits small emotional datasets. To address this, we keep pretrained `WavLM-Large` frozen as a 25-layer feature extractor and train a lightweight `WeightedSER` head that learns softmax weights across all layers to isolate prosody-rich representations. We implemented a speaker-independent pipeline covering adaptive VAD silence trimming, cached embedding extraction, corpus-balanced MLP training on RAVDESS and TESS, validation temperature calibration, and a live Gradio web app with sliding-window emotion trajectories and spectrogram inspection. On 260 held-out test clips from unseen actors, the model achieves 79.6% accuracy and 0.802 macro F1-Score. The main limitation is that training relies exclusively on acted, English, studio-recorded speech from a small speaker pool, which reduces generalization to spontaneous conversation, other languages, and noisy microphones.}
 \PaperKeywords{artificial intelligence, project, evaluation}
 
 % Required: replace with the public or otherwise accessible GitHub repository
 % containing your project's source code. This one URL creates the paper QR code.
-\ProjectRepository{https://github.com/your-account/your-project}
+\ProjectRepository{https://github.com/RonaldCrack10/Speech_Emotion_Recognition}
 
 % The repository is PUBLIC: everything below is visible online as soon as you
 % push it. Using a pseudonym and an avatar instead of a photo is allowed (see README).
@@ -20,12 +20,12 @@
 % 4 portrait file under authors/ (JPG/PNG, optional); 5 personal GitHub;
 % 6 LinkedIn; 7 website/portfolio. Leave optional arguments as {}.
 \AddAuthor
-  {First Author}
-  {B.Sc. Data Science}
-  {First Author is a student at Hochschule D\"usseldorf. In this project, the author worked on a clearly described part of the system and helped evaluate its results. The biography should explain the person's contribution and relevant academic interests in about fifty to eighty words. Replace this sample text with a factual biography in the third person.}
+  {Ronald Batchewoua}
+  {B.Sc. Data Science, AI and Intelligent Systems}
+  {Ronald is a fifth-semester student at Hochschule Düsseldorf whose academic interests focus on artificial intelligence, machine learning, and speech technologies. For this project, he developed the emotion recognition pipeline and a real-time web application for live voice analysis, enabling users to explore spoken emotions effortlessly. He also contributed to testing the model on unseen speakers and evaluating its overall recognition performance and reliability.}
   {} % e.g. authors/first-author.jpg; use a square JPG/PNG below 500 KB
-  {} % e.g. https://github.com/your-account (optional personal profile)
-  {} % e.g. https://www.linkedin.com/in/your-name (optional)
+  {https://github.com/RonaldCrack10} % e.g. https://github.com/your-account (optional personal profile)
+  {www.linkedin.com/in/ronald-amstrong-batchewoua} % e.g. https://www.linkedin.com/in/your-name (optional)
   {} % e.g. https://example.com (optional portfolio)
 
 % For another contributor, copy the \AddAuthor block and fill all fields.
