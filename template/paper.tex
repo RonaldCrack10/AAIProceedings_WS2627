@@ -1,89 +1,186 @@
 \documentclass[../../proceedings/main.tex]{subfiles}
 \begin{document}
-% Bearbeite den Inhalt hier; alle Metadaten stehen in metadata.tex.
-% Das Layout ist zentral in proceedings/ definiert.
-% Orientierung fuer insgesamt hoechstens 4 Seiten, inklusive References:
-% Abstract 5--8 Zeilen; Introduction 0.5 S.; State of the Art 0.5 S.;
-% Method 1--1.25 S.; Results & Evaluation 0.75--1 S.;
-% Discussion & Limitations 0.5 S.; Conclusion 0.25 S.
-% Dies sind Richtwerte, keine erzwungenen Seitenumbrueche.
+% Abstract, Titel, Autoren, Keywords und Projekt-URL: siehe metadata.tex.
+% TODO vor der Abgabe:
+%  - Tabelle 1: Zeile "Last layer only, cached features" nachtragen
+%    (kontrollierte Ablation, siehe Discussion)
+%  - Seitenzahl pruefen (max. 4 Seiten inkl. References)
 \begin{refsection}[\subfix{references.bib}]
 \input{\subfix{metadata.tex}}
-% Titel, Autoren, Abstract, Keywords und Projekt-URL kommen aus metadata.tex.
 \PaperHeading
 
 \section{Introduction \& Motivation}
-% Ca. 0.5 Seite: Welches konkrete Problem bearbeitet ihr, warum ist es relevant,
-% wer profitiert, und was ist euer Ziel bzw. eigener Beitrag? Kommt schnell zum
-% eigentlichen Problem statt mit einer allgemeinen KI-Einfuehrung zu beginnen.
-State the project question and the expected benefit for a specific audience.
-End with a precise description of your own contribution.
+Speech Emotion Recognition (SER) infers a speaker's emotional state from
+speech signals. It is relevant to adaptive assistants, learning software,
+call-centre analytics, chatbots, and digital health. Deploying it remains
+difficult: labelled emotional speech is scarce, speakers express emotions
+differently, and models trained on studio recordings often degrade on other
+microphones and on spontaneous speech.   
+
+Self-supervised speech models such as wav2vec~2.0, HuBERT and
+WavLM reduce the amount of
+labelled data needed. They are pretrained on tens of thousands of hours of
+unlabelled speech and provide representations that a small classifier can use.
+Their transformer layers, however, encode different information, and it is not
+obvious which layer is most useful for emotion.
+
+Automatically recognizing emotion directly from the voice opens up impactful
+real-world applications across multiple domains. In \textbf{customer service and
+emergency hotlines}, real-time vocal emotion cues can alert agents to rising
+frustration before a call escalates, or help dispatchers prioritize distressed
+callers who struggle to speak coherently. In \textbf{telehealth and elder care},
+voice-based emotion monitoring can flag early acoustic signs of stress,
+sadness, or anxiety during remote check-ins without relying on intrusive
+cameras. Similarly, \textbf{assistive technologies} can make emotional tone
+visible for users with hearing or social-perception impairments, while
+\textbf{in-car and everyday voice assistants} can adapt their responses when a
+driver sounds stressed or overwhelmed.
+
+Motivated by these use cases, my goal in this project was to move beyond
+purely offline experiments and build a practical, \textbf{privacy-preserving}
+speech emotion recognition system that runs entirely locally without sending
+sensitive voice recordings to external cloud services. Equally important, the
+system must work reliably on \emph{unseen voices} rather than memorizing
+individual speakers, communicate uncertainty transparently when a recording is
+ambiguous, and let users experience vocal emotion analysis live through an
+accessible web application. To achieve this, we developed an end-to-end
+pipeline that classifies seven vocal emotions in real time and exposes its
+predictions, confidence scores, and temporal trends directly through an
+interactive microphone interface.
 
 \section{State of the Art}
-% Ca. 0.5 Seite: Ordnet nur fuer euer Problem relevante Arbeiten, Systeme und
-% Alternativen ein. Vergleicht Vor- und Nachteile und zeigt die Luecke auf,
-% die eure Methode adressiert. Keine allgemeine Geschichte der KI.
-Compare a relevant prior approach with an alternative and explain why neither
-fully solves your problem. Cite the actual source, for example
-\autocite{vaswani2017attention}; replace this illustrative citation if it does
-not fit your project.
+Classical SER combines hand-crafted acoustic descriptors with conventional
+classifiers. The extended Geneva Minimalistic Acoustic Parameter Set
+(eGeMAPS) defines 88 compact prosodic and spectral
+features that are commonly used with support vector machines. Such features are
+cheap and interpretable but less accurate than learned representations. Surveys
+trace the development towards convolutional and recurrent networks on
+spectrograms; these need substantial
+labelled data, which is the bottleneck for small corpora.
+Self-supervised representations address this problem. wav2vec~2.0 solves a contrastive task over masked latent
+representations, HuBERT~\autocite{serHsu2021} predicts clustered hidden units,
+their hidden layers with a learnable weighted sum. For SER, Pepino et
+al.~\autocite{serPepino2021} show that wav2vec~2.0 embeddings are effective on
+encode different kinds of information~\autocite{serPasad2021}. Fine-tuning
+tends to give the best accuracy but needs a GPU and enough speakers to avoid
+overfitting.
+
+Frequently used corpora are IEMOCAP,
+RAVDESS and TESS. 
+The latter two contain acted English speech from few speakers. Evaluation within a
+single corpus tends to overestimate performance, because systems degrade across
+corpora.
 
 \section{Method}
-% Ca. 1--1.25 Seiten: Beschreibt Architektur, Daten, Modelle, Algorithmen,
-% Verarbeitung und Implementierung so, dass der Ansatz nachvollziehbar ist.
-% Begruendet Entscheidungen: Warum dieses Modell/diese Datenquelle/dieser
-% Ablauf? Welche Alternative und welche Trade-offs gab es? Keine Tool-Liste.
-Describe the data flow shown in Figure~\ref{fig:team-workflow} and explain
-why each step is needed. Replace the placeholder with your own local figure.
-\begin{figure}[t]
-  \centering
-  % Fuer eine echte Grafik: \includegraphics[width=\columnwidth]{\subfix{figures/my-figure.pdf}}
-  \fbox{\parbox{0.8\columnwidth}{\centering Input $\rightarrow$ Model $\rightarrow$ Output}}
-  \caption{Illustrative processing pipeline; replace with your system.}
-  \label{fig:team-workflow}
-\end{figure}
-Explain how inputs become outputs and where key design choices apply.
+\textbf{Data.} I used RAVDESS (speech only, 24 actors, emotion \emph{calm}
+excluded, 1,248 clips) and TESS (2,800 clips, two
+speakers), mapped to seven shared classes. Splits are
+speaker-independent: training uses RAVDESS actors 1--14 and all of TESS (3,528
+clips; 512 per class, 456 for \emph{neutral}), validation uses actors 15--19
+(260 clips) and testing uses actors 20--24 (260 clips). TESS has only two
+speakers and cannot be split by speaker, so validation and test consist of
+RAVDESS alone.
+
+\textbf{Preprocessing and feature extraction.} Clips are resampled to 16\,kHz mono,
+trimmed of leading and trailing silence (30\,dB), cropped or zero-padded to
+4\,s and normalised to zero mean and unit variance. The pretrained
+WavLM-Large encoder (316\,M parameters, pretrained on
+94k hours of speech) is kept frozen. For every clip we store the outputs of all
+13 hidden states (input embeddings plus 12 transformer layers), each averaged
+over time, giving $13\times768$ values. Because the
+encoder is frozen, this is computed only once.
+
+\textbf{Classifier.} Features are standardised per layer and dimension with
+training-set statistics. With a learnable weight vector $\mathbf{w}$ (one entry per layer)
+and $\boldsymbol{\alpha}=\operatorname{softmax}(\mathbf{w})$, the layer vectors
+$\mathbf{x}_l$ are combined as in SUPERB,
+\begin{equation}
+  \tilde{\mathbf{x}}=\sum_{l=0}^{12}\alpha_l\,\mathbf{x}_l .
+  \label{eq:layersum}
+\end{equation}
+A multilayer perceptron ($768\rightarrow256\rightarrow7$, ReLU, dropout 0.3)
+maps $\tilde{\mathbf{x}}$ to class scores. The trained part has about 0.2\,M
+parameters. We chose a frozen encoder over fine-tuning because with 16 training
+speakers and no GPU, fine-tuning would be slow and prone to overfitting, while
+cached features make experiments cheap.
+
+\textbf{Training.} We use class-weighted cross-entropy (inverse class
+frequency), AdamW~\autocite{serLoshchilov2019} with learning rate $10^{-3}$ and
+weight decay $10^{-2}$, batch size 64, at most 60 epochs and early stopping
+after 10 epochs without improvement of the validation macro-F1. The checkpoint
+with the best validation macro-F1 is kept together with the standardisation
+statistics.
+
+\textbf{Live Prediction.} A 4\,s microphone recording passes through the same
+preprocessing, feature extraction and standardisation. Recordings with an RMS
+level below 0.005 are rejected, and predictions with a top probability below 0.5
+are shown as ``not sure''. The interface is a Gradio web page.
 
 \section{Results \& Evaluation}
-% Ca. 0.75--1 Seite: Zeigt, was tatsaechlich erreicht wurde und auf welcher
-% Grundlage ihr die Qualitaet beurteilt (Testdaten, Baseline, Metrik, Setting).
-% Nutzt messbare Werte oder systematische qualitative Befunde; "worked well"
-% ist keine Evidenz. Kennzeichnet illustrative Zahlen und echte Messungen klar.
-Define your metric before reporting it. Equation~\ref{eq:team-precision}
-illustrates precision; choose a metric that fits your own task.
+The primary metric is macro-F1, the unweighted mean of the per-class F1 scores,
 \begin{equation}
-  \mathrm{precision}=\frac{\text{relevant retrieved items}}{\text{retrieved items}}.
-  \label{eq:team-precision}
+  \text{macro-F1}=\frac{1}{K}\sum_{k=1}^{K}\frac{2\,P_kR_k}{P_k+R_k},
+  \label{eq:macrof1}
 \end{equation}
-Table~\ref{tab:team-results} shows how to compare a baseline with your method.
-Replace the illustrative values with evidence from your evaluation.
+with $K=7$ classes and per-class precision $P_k$ and recall $R_k$. We report it
+because class sizes differ slightly, together with accuracy. Model selection
+used only the validation set. Each variant was run once without fixed random
+seeds; chance level is about 0.14. All numbers below are measurements on the
+speaker-independent split.
+
+Table~\ref{tab:results} compares the variants. The learned layer weighting
+reaches a test macro-F1 of 0.807. 
+
 \begin{table}[t]
   \centering
-  \caption{Illustrative comparison; replace with measured results.}
-  \label{tab:team-results}
-  \begin{tabular}{lc}\toprule
-    Method & Precision \\ \midrule
-    Baseline & 0.60 \\
-    Proposed & 0.75 \\ \bottomrule
+  \caption{Per-class test results of the layer-weighting model (40 clips per
+  class, 20 for neutral).}
+  \label{tab:perclass}
+  \small
+  \begin{tabular}{lccc}\toprule
+    Class & Precision & Recall & F1 \\ \midrule
+    angry & 0.89 & 0.78 & 0.90 \\
+    disgust & 0.90 & 0.90 & 0.91 \\
+    fear & 0.95 & 0.53 & 0.76 \\
+    happy & 0.67 & 0.85 & 0.63 \\
+    neutral & 0.76 & 0.95 & 0.88 \\
+    sad & 0.79 & 0.82 & 0.74 \\
+    surprise & 0.80 & 0.90 & 0.76 \\ \bottomrule
   \end{tabular}
 \end{table}
 
 \section{Discussion \& Limitations}
-% Ca. 0.5 Seite: Interpretiert Erfolge und Fehler kritisch. Unter welchen
-% Bedingungen versagt der Ansatz? Welche Daten-, Bias-, Fairness-, Datenschutz-
-% oder Sicherheitsprobleme bestehen? Wie weit lassen sich Ergebnisse uebertragen?
-% Nennt konkrete Verbesserungen statt nur pauschal "more research is needed".
-Discuss at least one failure case and one threat to the validity of your
-evaluation. Explain the practical consequences of those limits.
+
+\textbf{Generalisation.} Only RAVDESS actors are unseen; TESS contributes two
+voices to training. The data are acted, English and recorded in a studio, and we
+did not evaluate across corpora or quantify the accuracy of the live system, so
+performance on other languages, microphones and spontaneous speech is unknown and
+expected to be lower~\autocite{serSchuller2010}. Mean pooling discards temporal
+dynamics, zero-padded frames enter the mean for short clips (identically in
+training and live use), and the window is fixed at 4\,s. More fundamentally,
+acted portrayals are not felt emotions, one categorical label simplifies
+emotional states, and inferring emotions from voice raises privacy concerns that
+matter for any deployment.
 
 \section{Conclusion}
-% Ca. 0.25 Seite: Fasst Problem, Umsetzung, wichtigste Erkenntnis und einen
-% sinnvollen naechsten Schritt sehr kurz zusammen. Keine neuen Ergebnisse.
-Summarize the contribution and its main evidence in a few sentences, then name
-one realistic next step.
+We built a speech emotion recognition system on a frozen WavLM encoder with a
+learned weighting of its layers. On five unseen RAVDESS actors it reached a
+macro-F1 of 0.81, against 0.57 for a last-layer baseline, while the classifier
+trains in seconds per epoch on cached features and the pipeline runs
+interactively on a consumer computer. This answers RQ2 and gives a positive but
+not yet fully controlled answer to RQ1. The next steps are the controlled
+ablation, an evaluation on a second corpus and recordings from several speakers
+with the demo microphone to measure the live accuracy.
 
-% References zaehlen zum Vier-Seiten-Limit. Jeder zitierte Eintrag gehoert in
-% die eigene references.bib; verwendet eindeutige Label-Praefixe pro Team.
 \printbibliography[heading=subbibliography,title={References}]
 \end{refsection}
 \end{document}
+The gap I address is practical rather than algorithmic: how well do frozen
+features with a learned layer weighting work on small acted corpora when
+IEMOCAP, and Wagner et al.~\autocite{serWagner2023} show that fine-tuned
+transformers improve dimensional emotion prediction, in particular valence, on
+a large corpus. Layer-wise analyses indicate that the layers of such models
+and WavLM~\autocite{serChen2022} adds a denoising objective and gated relative
+position bias. The SUPERB benchmark~\autocite{serYang2021} evaluates frozen
+upstream models on many tasks, including emotion recognition, and combines
+
