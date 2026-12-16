@@ -184,3 +184,31 @@ and WavLM~\autocite{serChen2022} adds a denoising objective and gated relative
 position bias. The SUPERB benchmark~\autocite{serYang2021} evaluates frozen
 upstream models on many tasks, including emotion recognition, and combines
 
+\section{Discussion \& Limitations}
+
+\textbf{Generalisation.} Only RAVDESS actors are unseen; TESS contributes two
+voices to training. The data are acted, English and recorded in a studio, and we
+did not evaluate across corpora or quantify the accuracy of the live system, so
+performance on other languages, microphones and spontaneous speech is unknown and
+expected to be lower~\autocite{serSchuller2010}. Mean pooling discards temporal
+dynamics, zero-padded frames enter the mean for short clips (identically in
+training and live use), and the window is fixed at 4\,s. More fundamentally,
+acted portrayals are not felt emotions, one categorical label simplifies
+emotional states, and inferring emotions from voice raises privacy concerns that
+matter for any deployment.
+
+\section{Conclusion}
+I built a speech emotion recognition system on a frozen WavLM encoder with a
+learned weighting of its layers. On five unseen RAVDESS actors it reached a
+macro-F1 of 0.81, while the classifier
+trains in seconds per epoch on cached features and the pipeline runs
+interactively on a consumer computer. This answers RQ2 and gives a positive but
+not yet fully controlled answer to RQ1. The next steps are the controlled
+ablation, an evaluation on a second corpus and recordings from several speakers
+with the demo microphone to measure the live accuracy.
+
+\printbibliography[heading=subbibliography,title={References}]
+\end{refsection}
+\end{document}
+
+
