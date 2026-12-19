@@ -15,7 +15,8 @@ speech signals. It is relevant to adaptive assistants, learning software,
 call-centre analytics, chatbots, and digital health. Deploying it remains
 difficult: labelled emotional speech is scarce, speakers express emotions
 differently, and models trained on studio recordings often degrade on other
-microphones and on spontaneous speech.   
+microphones and on spontaneous speech. However, my main objective was to give the ability to a model
+to feel and better understand a user through his voice as it is the case in a human relationship.  
 
 Self-supervised speech models such as wav2vec~2.0, HuBERT and
 WavLM reduce the amount of
@@ -43,7 +44,7 @@ sensitive voice recordings to external cloud services. Equally important, the
 system must work reliably on \emph{unseen voices} rather than memorizing
 individual speakers, communicate uncertainty transparently when a recording is
 ambiguous, and let users experience vocal emotion analysis live through an
-accessible web application. To achieve this, we developed an end-to-end
+accessible web application. To achieve this, I developed an end-to-end
 pipeline that classifies seven vocal emotions in real time and exposes its
 predictions, confidence scores, and temporal trends directly through an
 interactive microphone interface.
@@ -76,45 +77,46 @@ corpora.
 excluded, 1,248 clips) and TESS (2,800 clips, two
 speakers), mapped to seven shared classes. Splits are
 speaker-independent: training uses RAVDESS actors 1--14 and all of TESS (3,528
-clips; 512 per class, 456 for \emph{neutral}), validation uses actors 15--19
-(260 clips) and testing uses actors 20--24 (260 clips). TESS has only two
+clips; 512 per class, 456 for \emph{neutral}), validation uses actors 15--19 from RAVDESS
+(260 clips) and testing uses actors 20--24 from RAVDESS (260 clips). TESS has only two
 speakers and cannot be split by speaker, so validation and test consist of
 RAVDESS alone.
 
 \textbf{Preprocessing and feature extraction.} Clips are resampled to 16\,kHz mono,
 trimmed of leading and trailing silence (30\,dB), cropped or zero-padded to
-4\,s and normalised to zero mean and unit variance. The pretrained
-WavLM-Large encoder (316\,M parameters, pretrained on
-94k hours of speech) is kept frozen. For every clip we store the outputs of all
-13 hidden states (input embeddings plus 12 transformer layers), each averaged
-over time, giving $13\times768$ values. Because the
-encoder is frozen, this is computed only once.
+4\,s and normalised to zero mean and unit variance. The pretrained WavLM-Large encoder (316\,M parameters, pretrained on 94k
+hours of speech) is kept frozen. For every clip we store the outputs of all
+25 hidden states (input embeddings plus 24 transformer layers), each averaged
+over time, giving $25\times1024$ values for each clip. Because the encoder is frozen, this
+is computed only once and the outputs (Embeddings) for Training, Validation and Test are saved.
 
-\textbf{Classifier.} Features are standardised per layer and dimension with
-training-set statistics. With a learnable weight vector $\mathbf{w}$ (one entry per layer)
-and $\boldsymbol{\alpha}=\operatorname{softmax}(\mathbf{w})$, the layer vectors
-$\mathbf{x}_l$ are combined as in SUPERB,
+\textbf{Classifier.} The classifier takes a single vector as input, so we combine the 25 layer
+vectors $\mathbf{x}_l$ of a clip into one vector with 1024 numbers. Features
+are first standardised per layer and dimension with training-set statistics.
+With a learnable weight vector $\mathbf{w}$ (one entry per layer) and
+$\boldsymbol{\alpha}=\operatorname{softmax}(\mathbf{w})$, the layers are
+combined as in SUPERB~\autocite{serYang2021},
 \begin{equation}
-  \tilde{\mathbf{x}}=\sum_{l=0}^{12}\alpha_l\,\mathbf{x}_l .
+  \tilde{\mathbf{x}}=\sum_{l=0}^{24}\alpha_l\,\mathbf{x}_l .
   \label{eq:layersum}
 \end{equation}
-A multilayer perceptron ($768\rightarrow256\rightarrow7$, ReLU, dropout 0.3)
+A multilayer perceptron ($1024\rightarrow256\rightarrow7$, ReLU, dropout 0.3)
 maps $\tilde{\mathbf{x}}$ to class scores. The trained part has about 0.2\,M
-parameters. We chose a frozen encoder over fine-tuning because with 16 training
+parameters. I chose a frozen encoder over fine-tuning because with 16 training
 speakers and no GPU, fine-tuning would be slow and prone to overfitting, while
 cached features make experiments cheap.
 
-\textbf{Training.} We use class-weighted cross-entropy (inverse class
-frequency), AdamW~\autocite{serLoshchilov2019} with learning rate $10^{-3}$ and
-weight decay $10^{-2}$, batch size 64, at most 60 epochs and early stopping
+\textbf{Training.} I use class-weighted cross-entropy (inverse class
+frequency), AdamW~\autocite{serLoshchilov2019} with learning rate $10^{-3}$ and weight
+decay $10^{-2}$ batch size 64, at most 60 epochs and early stopping
 after 10 epochs without improvement of the validation macro-F1. The checkpoint
 with the best validation macro-F1 is kept together with the standardisation
 statistics.
 
 \textbf{Live Prediction.} A 4\,s microphone recording passes through the same
-preprocessing, feature extraction and standardisation. Recordings with an RMS
-level below 0.005 are rejected, and predictions with a top probability below 0.5
-are shown as ``not sure''. The interface is a Gradio web page.
+preprocessing, feature extraction and standardisation. Recordings with an Root Mean Square (RMS)
+level below 0.005 are rejected, because of too low voice tune, and predictions with a top probability below 0.5
+are shown as ``not sure''.
 
 \section{Results \& Evaluation}
 The primary metric is macro-F1, the unweighted mean of the per-class F1 scores,
@@ -122,11 +124,11 @@ The primary metric is macro-F1, the unweighted mean of the per-class F1 scores,
   \text{macro-F1}=\frac{1}{K}\sum_{k=1}^{K}\frac{2\,P_kR_k}{P_k+R_k},
   \label{eq:macrof1}
 \end{equation}
-with $K=7$ classes and per-class precision $P_k$ and recall $R_k$. We report it
-because class sizes differ slightly, together with accuracy. Model selection
-used only the validation set. Each variant was run once without fixed random
-seeds; chance level is about 0.14. All numbers below are measurements on the
-speaker-independent split.
+with $K=7$ classes and per-class precision $P_k$ and recall $R_k$. I use it
+as primary metric because it weights all classes equally, whereas accuracy
+favours larger classes (\emph{neutral} has only 20 test clips, the others 40),
+and a low-recall class such as \emph{fear} would be hidden in the average. We
+report accuracy as well for comparability.
 
 \begin{table}[t]
   \centering
@@ -159,14 +161,17 @@ emotional states, and inferring emotions from voice raises privacy concerns that
 matter for any deployment.
 
 \section{Conclusion}
-I built a speech emotion recognition system on a frozen WavLM encoder with a
-learned weighting of its layers. On five unseen RAVDESS actors it reached a
-macro-F1 of 0.81, while the classifier
-trains in seconds per epoch on cached features and the pipeline runs
-interactively on a consumer computer. This answers RQ2 and gives a positive but
-not yet fully controlled answer to RQ1. The next steps are the controlled
-ablation, an evaluation on a second corpus and recordings from several speakers
-with the demo microphone to measure the live accuracy.
+
+I built a real-time speech emotion recognition system on a frozen WavLM
+encoder, with a classifier that learns how much to trust each encoder layer.
+The learned weights favour middle layers over the last one, which suggests that
+the last layer is not the best source of emotion information. Because the
+encoder is frozen, its features are computed once, so the classifier trains in
+seconds and the system runs live on a consumer computer.
+The gain over a last-layer baseline cannot yet be credited to the weighting
+alone, and the live accuracy is unmeasured. Next, I will run a controlled
+ablation, evaluate on a second corpus and record several speakers with the demo
+microphone.
 
 \printbibliography[heading=subbibliography,title={References}]
 \end{refsection}
